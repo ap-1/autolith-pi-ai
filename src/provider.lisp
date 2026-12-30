@@ -60,6 +60,35 @@
   (error 'autolith::authentication-error
          :message (format nil "To sign in, ~A." *login-hint*)))
 
+(defun supported-effort (configuration)
+  "Return the configured effort if pi-ai lists it for the configured model."
+  (let ((effort (autolith::configuration-wire-effort configuration)))
+    (find effort
+          (autolith::provider-model-reasoning-efforts-for
+           (autolith::config :model configuration)
+           :provider *provider-name*)
+          :test #'equal)))
+
+(defun forced-tool-p (request)
+  "Return true if REQUEST forces a named tool, which Claude rejects with thinking."
+  (let ((choice (argo:json-get request "tool_choice")))
+    (and (hash-table-p choice)
+         (equal (argo:json-get choice "type") "tool"))))
+
+(defmethod cl-llm-provider-api:provider-request-object :around
+    ((provider pi-anthropic-provider) (conversation autolith::conversation) (tool-namespaces vector)
+     &key &allow-other-keys)
+  "Add the configured effort, from which pi-ai chooses the model's thinking mode."
+  (multiple-value-bind (request delivery) (call-next-method)
+    (let ((effort (supported-effort
+                   (cl-llm-provider-api:provider-configuration provider))))
+      (when (and effort (not (forced-tool-p request)))
+        (let ((output (or (argo:json-get request "output_config")
+                          (argo:json-object))))
+          (setf (gethash "effort" output) effort
+                (gethash "output_config" request) output))))
+    (values request delivery)))
+
 (defmethod autolith::provider-open-response-stream
     ((provider pi-anthropic-provider) (request hash-table) &key credentials conversation)
   (declare (ignore credentials conversation))
