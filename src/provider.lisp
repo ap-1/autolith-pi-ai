@@ -22,12 +22,15 @@
   (if (probe-file (auth-database)) ':available ':missing))
 
 (defmethod cl-rfc8628:credential-manager-load ((manager gateway-credential-manager))
-  (make-instance 'cl-rfc8628:oauth-credentials
-                 :access-token (gateway-token (ensure-gateway))
-                 :refresh-token nil
-                 :account-id *provider-name*
-                 :expires-at nil
-                 :source-path (auth-database)))
+  (let ((token (gateway-token (ensure-gateway))))
+    (make-instance 'cl-rfc8628:oauth-credentials
+                   :access-token token
+                   :refresh-token nil
+                   ;; Required, but unused here. Autolith redacts it from responses, so reuse
+                   ;; the token, which is redacted anyway.
+                   :account-id token
+                   :expires-at nil
+                   :source-path (auth-database))))
 
 (defmethod autolith::call-with-credentials
     ((manager gateway-credential-manager) function &key force-refresh)
