@@ -1,0 +1,51 @@
+{
+  "$declared": {
+    "bun2nix": "github:nix-community/bun2nix",
+    "nixpkgs": "github:NixOS/nixpkgs/nixos-unstable",
+    "treefmt-nix": "github:numtide/treefmt-nix"
+  },
+  "bun2nix": {
+    "type": "github",
+    "owner": "nix-community",
+    "repo": "bun2nix",
+    "rev": "0f2a1f0b6f42cebe3b149bf62d38754c5e0e9729",
+    "narHash": "sha256-9BMxlTxCCDAeoNLtb1a/st7udtTIJep+wpUzquA29VU=",
+    "lastModified": 1784665499,
+    "public": true,
+    "patched": {
+      "path": "/nix/store/2n5nmj3336szi62p0x93ap2w42q3plxy-source",
+      "narHash": "sha256-8HmRrSjDKZNl9KC0fms3QMtDJlO/OssK4cZw7VrllcA=",
+      "lastModified": 1784665499,
+      "patches": [
+        {
+          "source": "https://github.com/nix-community/bun2nix/pull/110",
+          "url": "https://github.com/nix-community/bun2nix/pull/110",
+          "file": "patches/bun2nix/pr-110.patch",
+          "sha256": "2e01daeb4cfe428c040729beff9169fcb7eda8f3ccecd2940b80625df38a754d",
+          "head": "0456acb1b7394fc14c414b056aa889df5124943a"
+        }
+      ],
+      "diff": "c592d020af7d580e32b58b525a79643360e9f23105945d08e6687efcadf50eff"
+    },
+    "tag": "2.1.2",
+    "version": "2.1.2"
+  },
+  "nixpkgs": {
+    "type": "github",
+    "owner": "NixOS",
+    "repo": "nixpkgs",
+    "rev": "c4761e97a7a1219b83355ea42658cecc5f6d9b40",
+    "narHash": "sha256-5MIUMnEVzI7fB5zVYtp7fVQCyDzDlwexov826oEZs/E=",
+    "lastModified": 1798465808,
+    "public": true
+  },
+  "treefmt-nix": {
+    "type": "github",
+    "owner": "numtide",
+    "repo": "treefmt-nix",
+    "rev": "92832c14a6cf82a569141f2b3399acf114c16d33",
+    "narHash": "sha256-/fq1kkwCDiBaVTppsQ7Ql3ksjweIrF8PG2Phs+OlS7c=",
+    "lastModified": 1798583734,
+    "public": true
+  }
+}
