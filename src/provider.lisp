@@ -106,6 +106,45 @@
       (autolith::http-request-failed (condition)
         (autolith::provider-signal-transport-failure provider condition)))))
 
+(defun thinking-text (line)
+  "Return the thinking text in the SSE LINE, or NIL if it has none."
+  (let ((data (and (stringp line)
+                   (search "thinking_delta" line)
+                   (cl-llm-provider-api:sse-data-line line))))
+    (when data
+      (let* ((event (ignore-errors (argo:json-decode data)))
+             (delta (and (hash-table-p event) (argo:json-get event "delta")))
+             (text (and (hash-table-p delta)
+                        (equal (argo:json-get delta "type") "thinking_delta")
+                        (argo:json-get delta "thinking"))))
+        (when (and (stringp text) (plusp (length text)))
+          (autolith::provider--sanitize-wire-value text))))))
+
+(defmethod cl-llm-provider-api:provider-consume-stream :around
+    ((provider pi-anthropic-provider) stream event-callback &key headers)
+  "Report thinking text, for which the Anthropic client only reports progress."
+  (if (and event-callback
+           (autolith::config :reasoning-traces-p
+                             (cl-llm-provider-api:provider-configuration provider)))
+      (let* ((read-line-function cl-llm-provider-api:*sse-read-line-function*)
+             (thinking nil)
+             (cl-llm-provider-api:*sse-read-line-function*
+               (lambda (stream)
+                 (let ((line (funcall read-line-function stream)))
+                   (setf thinking (or (thinking-text line) thinking))
+                   line))))
+        (call-next-method
+         provider stream
+         (lambda (event)
+           ;; Errors from the callback would look like read failures if it ran in the reader.
+           (let ((text (shiftf thinking nil)))
+             (funcall event-callback
+                      (if (and text (typep event 'cl-llm-provider-api:generation-progress-event))
+                          (make-instance 'cl-llm-provider-api:reasoning-delta-event :text text)
+                          event))))
+         :headers headers))
+      (call-next-method)))
+
 (defun make-provider (configuration &key reasoning-summaries-p)
   (declare (ignore reasoning-summaries-p))
   (make-instance 'pi-anthropic-provider
